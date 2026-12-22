@@ -1,0 +1,60 @@
+zack-ai-lab-skills
+Copyright 2026 ZACK-TW
+
+This project is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+===============================================================================
+Third-Party Attributions & Inspirations
+===============================================================================
+
+The workflows, design patterns, and skill taxonomy in this repository were
+independently rewritten in Traditional Chinese and cross-platform Python,
+drawing conceptual inspiration from the following MIT-licensed open-source
+projects:
+
+1. kele-ai-skills (https://github.com/kuidream/kele-ai-skills)
+   Author: kuidream (可樂 AI)
+   License: MIT (declared in package.json)
+   Inspired: Progressive-disclosure entry router, project discovery, spec
+   audit workflow, comment hygiene & multi-host guardrail hook protocols.
+
+2. mattpocock/skills (https://github.com/mattpocock/skills)
+   Copyright (c) 2026 Matt Pocock
+   License: MIT
+   Inspired: Decision-tree specification grilling with GLOSSARY/ADR capture
+   and deep-module codebase architecture review vocabulary.
+
+3. cursor/plugins — pstack (https://github.com/cursor/plugins/tree/main/pstack)
+   Copyright (c) 2026 Lauren Tan
+   License: MIT
+   Inspired: Engineering craft principles, two-shape architecture sketching,
+   evidence-only adversarial review, pragmatic TDD, and verification skill
+   generation/maintenance workflows.
+
+4. garrytan/gstack (https://github.com/garrytan/gstack)
+   Copyright (c) 2026 Garry Tan
+   License: MIT
+   Inspired: Combined destructive-command guard and directory-scoped edit
+   freeze boundary workflow.
+
+-------------------------------------------------------------------------------
+MIT License (applicable to the referenced upstream projects listed above)
+-------------------------------------------------------------------------------
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -66,6 +66,8 @@
 
 ```text
 zack-ai-lab-skills/
+├── LICENSE
+├── NOTICE
 ├── README.md
 ├── skills/
 │   ├── zal/
@@ -107,3 +109,16 @@ python -m unittest discover -s zack-ai-lab-skills/tests -p "test_*.py" -v
 - **Antigravity（全域）**：複製到 `~/.gemini/config/skills/zal*/`
 - **Cursor（專案級）**：複製到 `<目標專案>/.cursor/skills/zal*/`
 - **Claude Code（專案級）**：複製到 `<目標專案>/.claude/skills/zal*/`
+
+---
+
+## 授權與致謝（License & Credits）
+
+本專案採用 **[Apache License 2.0](LICENSE)** 授權（`Copyright 2026 ZACK-TW`）。
+
+本套件的指令設計、工作流思路與概念靈感參考以下採用 **MIT License** 的開源專案，完整著作權與授權聲明請見 [NOTICE](NOTICE)：
+
+- [kuidream/kele-ai-skills](https://github.com/kuidream/kele-ai-skills)（MIT，作者 `kuidream`／可樂 AI）
+- [mattpocock/skills](https://github.com/mattpocock/skills)（MIT，`Copyright (c) 2026 Matt Pocock`）
+- [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack)（MIT，`Copyright (c) 2026 Lauren Tan`）
+- [garrytan/gstack](https://github.com/garrytan/gstack)（MIT，`Copyright (c) 2026 Garry Tan`）
