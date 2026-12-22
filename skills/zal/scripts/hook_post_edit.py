@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -17,9 +18,12 @@ DEFAULT_COSMETIC_PATTERNS = [
     "*.png",
     "*.jpg",
     ".agents/hooks/*",
+    ".codex/hooks/*",
     ".cursor/hooks/*",
     ".claude/hooks/*",
 ]
+
+APPLY_PATCH_PATH_RE = re.compile(r"^\*\*\*\s+(?:Update File|Add File|Delete File|Move to):\s*(.+?)\s*$", re.MULTILINE)
 
 
 def resolve_rel_inside_root(raw_path: str, root: Path) -> str | None:
@@ -51,7 +55,12 @@ def matches_any(rel_path: str, patterns: list[str]) -> bool:
     return False
 
 
-def extract_target_path(payload: dict[str, object]) -> str:
+def extract_patch_paths(patch_text: str) -> list[str]:
+    return [m.strip() for m in APPLY_PATCH_PATH_RE.findall(patch_text) if m.strip()]
+
+
+def extract_target_paths(payload: dict[str, object]) -> list[str]:
+    paths: list[str] = []
     tool_call = payload.get("toolCall")
     if isinstance(tool_call, dict):
         args = tool_call.get("args")
@@ -59,18 +68,41 @@ def extract_target_path(payload: dict[str, object]) -> str:
             for key in ("Path", "TargetFile", "path", "file_path"):
                 val = args.get(key)
                 if isinstance(val, str) and val.strip():
-                    return val.strip()
+                    paths.append(val.strip())
+            for key in ("patch", "input"):
+                val = args.get(key)
+                if isinstance(val, str) and "*** " in val:
+                    paths.extend(extract_patch_paths(val))
     tool_input = payload.get("tool_input")
     if isinstance(tool_input, dict):
         for key in ("file_path", "path", "Path", "target_file"):
             val = tool_input.get(key)
             if isinstance(val, str) and val.strip():
-                return val.strip()
+                paths.append(val.strip())
+        for key in ("patch", "input"):
+            val = tool_input.get(key)
+            if isinstance(val, str) and "*** " in val:
+                paths.extend(extract_patch_paths(val))
+    elif isinstance(tool_input, str) and "*** " in tool_input:
+        paths.extend(extract_patch_paths(tool_input))
     for key in ("file_path", "path", "Path"):
         val = payload.get(key)
         if isinstance(val, str) and val.strip():
-            return val.strip()
-    return ""
+            paths.append(val.strip())
+    for key in ("patch", "input"):
+        val = payload.get(key)
+        if isinstance(val, str) and "*** " in val:
+            paths.extend(extract_patch_paths(val))
+    deduped: list[str] = []
+    for p in paths:
+        if p not in deduped:
+            deduped.append(p)
+    return deduped
+
+
+def extract_target_path(payload: dict[str, object]) -> str:
+    paths = extract_target_paths(payload)
+    return paths[0] if paths else ""
 
 
 def load_config(config_path: Path | None, root: Path) -> dict[str, object]:
@@ -81,6 +113,7 @@ def load_config(config_path: Path | None, root: Path) -> dict[str, object]:
         [
             Path(__file__).resolve().parent / "guardrails.json",
             root / ".agents" / "hooks" / "guardrails.json",
+            root / ".codex" / "hooks" / "guardrails.json",
             root / ".cursor" / "hooks" / "guardrails.json",
             root / ".claude" / "hooks" / "guardrails.json",
         ]
@@ -113,41 +146,56 @@ def evaluate_post_edit(
     root: Path,
     config: dict[str, object],
 ) -> dict[str, object]:
-    raw_target = extract_target_path(payload)
-    if not raw_target:
-        return {}
-    rel_path = resolve_rel_inside_root(raw_target, root)
-    if rel_path is None:
+    raw_targets = extract_target_paths(payload)
+    if not raw_targets:
         return {}
     cosmetic_patterns = [str(p) for p in config.get("cosmetic_paths", DEFAULT_COSMETIC_PATTERNS)]
     foundation_patterns = [str(p) for p in config.get("foundation_paths", [])]
-    if matches_any(rel_path, cosmetic_patterns):
-        return {}
-    if foundation_patterns and not matches_any(rel_path, foundation_patterns):
+
+    targets_to_check: list[tuple[str, str]] = []
+    for raw_target in raw_targets:
+        rel_path = resolve_rel_inside_root(raw_target, root)
+        if rel_path is None:
+            continue
+        if matches_any(rel_path, cosmetic_patterns):
+            continue
+        if foundation_patterns and not matches_any(rel_path, foundation_patterns):
+            continue
+        targets_to_check.append((raw_target, rel_path))
+
+    if not targets_to_check:
         return {}
 
     command_tpl = config.get("fast_check_command")
     if not isinstance(command_tpl, list) or not command_tpl:
         return {}
     timeout = int(config.get("timeout_seconds", 15))
-    cmd = [str(part).replace("{file}", raw_target).replace("{rel}", rel_path) for part in command_tpl]
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(root),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
+    uses_file_placeholder = any("{file}" in str(part) or "{rel}" in str(part) for part in command_tpl)
+    run_pairs = targets_to_check if uses_file_placeholder else [targets_to_check[0]]
+
+    failures: list[str] = []
+    for raw_target, rel_path in run_pairs:
+        cmd = [str(part).replace("{file}", raw_target).replace("{rel}", rel_path) for part in command_tpl]
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if proc.returncode != 0:
+            output = "\n".join(part for part in (proc.stdout.strip(), proc.stderr.strip()) if part)
+            failures.append(output or f"Command exited with code {proc.returncode} ({rel_path})")
+
+    if not failures:
         return {}
-    if proc.returncode == 0:
-        return {}
-    output = "\n".join(part for part in (proc.stdout.strip(), proc.stderr.strip()) if part)
-    return format_failure(agent, output or f"Command exited with code {proc.returncode}")
+    return format_failure(agent, "\n---\n".join(failures))
 
 
 def _configure_stdio() -> None:

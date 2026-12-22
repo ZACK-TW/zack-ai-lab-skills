@@ -348,7 +348,15 @@ def extract_command(payload: dict[str, object]) -> str:
     return val if isinstance(val, str) else ""
 
 
-def extract_edit_path(payload: dict[str, object]) -> str:
+APPLY_PATCH_PATH_RE = re.compile(r"^\*\*\*\s+(?:Update File|Add File|Delete File|Move to):\s*(.+?)\s*$", re.MULTILINE)
+
+
+def extract_patch_paths(patch_text: str) -> list[str]:
+    return [m.strip() for m in APPLY_PATCH_PATH_RE.findall(patch_text) if m.strip()]
+
+
+def extract_edit_paths(payload: dict[str, object]) -> list[str]:
+    paths: list[str] = []
     tool_call = payload.get("toolCall")
     if isinstance(tool_call, dict):
         args = tool_call.get("args")
@@ -356,15 +364,49 @@ def extract_edit_path(payload: dict[str, object]) -> str:
             for key in ("Path", "TargetFile", "path", "file_path"):
                 val = args.get(key)
                 if isinstance(val, str) and val.strip():
-                    return val
+                    paths.append(val.strip())
+            for key in ("patch", "input"):
+                val = args.get(key)
+                if isinstance(val, str) and "*** " in val:
+                    paths.extend(extract_patch_paths(val))
     tool_input = payload.get("tool_input")
     if isinstance(tool_input, dict):
         for key in ("file_path", "path", "Path", "target_file"):
             val = tool_input.get(key)
             if isinstance(val, str) and val.strip():
-                return val
-    val = payload.get("file_path") or payload.get("path")
-    return val if isinstance(val, str) else ""
+                paths.append(val.strip())
+        for key in ("patch", "input"):
+            val = tool_input.get(key)
+            if isinstance(val, str) and "*** " in val:
+                paths.extend(extract_patch_paths(val))
+    elif isinstance(tool_input, str) and "*** " in tool_input:
+        paths.extend(extract_patch_paths(tool_input))
+    for key in ("file_path", "path", "Path"):
+        val = payload.get(key)
+        if isinstance(val, str) and val.strip():
+            paths.append(val.strip())
+    for key in ("patch", "input"):
+        val = payload.get(key)
+        if isinstance(val, str) and "*** " in val:
+            paths.extend(extract_patch_paths(val))
+    deduped: list[str] = []
+    for p in paths:
+        if p not in deduped:
+            deduped.append(p)
+    return deduped
+
+
+def extract_edit_path(payload: dict[str, object]) -> str:
+    paths = extract_edit_paths(payload)
+    return paths[0] if paths else ""
+
+
+def inspect_edit_paths(raw_paths: list[str], root: Path) -> tuple[str, str]:
+    for raw_path in raw_paths:
+        level, msg = inspect_edit_path(raw_path, root)
+        if level != "allow":
+            return level, msg
+    return "allow", ""
 
 
 def format_hook_decision(agent: str, level: str, message: str) -> dict[str, object]:
@@ -381,6 +423,16 @@ def format_hook_decision(agent: str, level: str, message: str) -> dict[str, obje
                 "permissionDecision": "deny" if level == "deny" else "ask",
                 "permissionDecisionReason": message,
             }
+        }
+    if agent == "codex":
+        return {
+            "decision": "block",
+            "reason": message,
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny" if level == "deny" else "ask",
+                "permissionDecisionReason": message,
+            },
         }
     return {"decision": "deny", "reason": message}
 
@@ -411,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_check = sub.add_parser("check", help="作為 PreToolUse Hook 或 CLI 檢查")
     p_check.add_argument("--mode", required=True, choices=("command", "edit"))
-    p_check.add_argument("--hook", default="antigravity", choices=("antigravity", "claude", "cursor", "generic"))
+    p_check.add_argument("--hook", default="antigravity", choices=("antigravity", "claude", "codex", "cursor", "generic"))
     p_check.add_argument("--root", default=".")
     p_check.add_argument("--input", default="", help="直接測試用的指令或路徑（未傳時讀取 stdin JSON）")
 
@@ -448,7 +500,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.action == "check":
         root = Path(args.root).resolve()
         if args.input:
-            raw_val = args.input
+            if args.mode == "command":
+                level, msg = inspect_command(args.input)
+            else:
+                level, msg = inspect_edit_path(args.input, root)
         else:
             raw_stdin = sys.stdin.read() if not sys.stdin.isatty() else ""
             try:
@@ -457,12 +512,10 @@ def main(argv: list[str] | None = None) -> int:
                 payload = {}
             if not isinstance(payload, dict):
                 payload = {}
-            raw_val = extract_command(payload) if args.mode == "command" else extract_edit_path(payload)
-
-        if args.mode == "command":
-            level, msg = inspect_command(raw_val)
-        else:
-            level, msg = inspect_edit_path(raw_val, root)
+            if args.mode == "command":
+                level, msg = inspect_command(extract_command(payload))
+            else:
+                level, msg = inspect_edit_paths(extract_edit_paths(payload), root)
 
         out = format_hook_decision(args.hook, level, msg)
         sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")

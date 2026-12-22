@@ -1,6 +1,6 @@
 ---
 name: zal-craft
-description: 高密度、精煉直白的資深工匠協作模式。強調精簡回應、先定資料結構、減法優於加法、實跑舉證、根因修復與高紀律子代理委派。跨宿主適用 Antigravity / Cursor / Claude Code。
+description: 高密度、精煉直白的資深工匠協作模式。強調精簡回應、先定資料結構、減法優於加法、實跑舉證、根因修復與高紀律子代理委派。跨宿主適用 Antigravity / Codex / Cursor / Claude Code。
 disable-model-invocation: true
 ---
 

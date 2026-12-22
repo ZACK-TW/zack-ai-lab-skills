@@ -22,10 +22,10 @@
 
 ## 2. 複用內建跨平台兩層腳本
 
-本技能已內建跨 Windows / macOS / Linux 的現成 Python 護欄腳本與範例範本（`references/guardrails.example.json`、`references/hooks.antigravity.example.json`），**直接複製到專案宿主目錄（如 `.agents/hooks/`、`.cursor/hooks/`、`.claude/hooks/`）並填寫真實的 `guardrails.json` 外觀／地基規則**，無需臨場手寫容易出錯的 Shell 腳本：
+本技能已內建跨 Windows / macOS / Linux 的現成 Python 護欄腳本與範例範本（`references/guardrails.example.json`、`references/hooks.antigravity.example.json`、`references/hooks.codex.example.json`），**直接複製到專案宿主目錄（如 `.agents/hooks/`、`.codex/hooks/`、`.cursor/hooks/`、`.claude/hooks/`）並填寫真實的 `guardrails.json` 外觀／地基規則**，無需臨場手寫容易出錯的 Shell 腳本：
 
 1. **改後外觀／地基分流快檢（`scripts/hook_post_edit.py`）**：
-   - 從 `stdin` JSON 讀取本次修改路徑（相容 Antigravity `toolCall.args.Path`、Cursor/Claude `tool_input.file_path`）；若修改路徑落在專案根目錄之外（例如 IDE Artifact），直接回 `{}` 放行。
+   - 從 `stdin` JSON 讀取本次修改路徑（相容 Antigravity `toolCall.args.Path`、Codex `apply_patch` 多檔補丁、Cursor／Claude `tool_input.file_path`）；若修改路徑落在專案根目錄之外（例如 IDE Artifact），直接回 `{}` 放行。
    - 僅觸碰外觀目錄 → 直接回 `{}` 放行。
    - 觸碰地基目錄且有設定快檢命令 → 執行輕量快檢（預設超時 15 秒，超時放行不阻塞流程），失敗時依宿主協議回傳錯誤原文給 Agent 立即修正。
 2. **完工防作弊與地基門禁（`scripts/hook_stop_gate.py`）**：
@@ -44,9 +44,14 @@
   - `PostToolUse`：`matcher` 設為 `write_file|edit_file`，處理指令放在 `hooks` 陣列中，`timeout: 15`。地基快檢失敗仍以退出碼 `0` 輸出 `{"overwriteResult": "..."}`。
   - `Stop`（與 `SessionStart` / `PreInvocation`）：**指令直接放在事件陣列中，不額外套一層 `hooks`**。追問時退出碼 `0`，stdout 輸出 `{"decision": "continue", "reason": "..."}`（切勿使用 `followup_message`、`block` 或 `deny`，會導致直接中止）。
   - Windows 上命令必須為單條雙引號格式：`python "<腳本絕對或專案路徑>" --hook antigravity`，禁用 `python3 || python` 與單引號。
+- **OpenAI Codex（`.codex/hooks.json`，完整範本見 `references/hooks.codex.example.json`）**：
+  - 所有事件皆放在頂層 `"hooks"` 物件下，處理器放在事件項目的 `hooks` 陣列中（`"type": "command"`）。
+  - `PostToolUse`：`matcher` 涵蓋 `apply_patch|write_file|edit_file`，呼叫 `hook_post_edit.py --hook codex`（自動解析 `apply_patch` 內所有異動檔案）。
+  - `Stop` / `SubagentStop`：呼叫 `check_comments.py --hook codex` 與 `hook_stop_gate.py --hook codex`；追問時退出碼 `0` 並輸出 `{"decision": "block", "reason": "..."}`（禁用 `continue: false`），遇 `stop_hook_active: true` 立刻回 `{}` 放行。
+  - **信任機制**：專案級 `.codex/hooks.json` 寫入後，須提醒使用者在 Codex CLI 內透過 `/hooks` 審核並信任專案 Hooks 才會生效。
 - **Cursor（`.cursor/hooks.json`）**：`stop` / `subagentStop` 追問時退出碼 `0`，stdout 輸出 `{"followup_message": "..."}`。
 - **Claude Code（`.claude/settings.json`）**：`Stop` / `SubagentStop` 追問時退出碼 `0`，stdout 輸出 `{"decision": "block", "reason": "..."}`（禁止輸出 `continue: false`）。
-- **其他宿主（Codex / Copilot / Gemini CLI / Windsurf）**：對齊 `../../zal-hygiene/SKILL.md` 中的宿主協議對照表。
+- **其他宿主（Copilot / Gemini CLI / Windsurf）**：對齊 `../../zal-hygiene/SKILL.md` 中的宿主協議對照表。
 
 ---
 

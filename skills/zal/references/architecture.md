@@ -36,7 +36,7 @@
    - 接著讀 `references/hooks-init.md`，確認外觀／地基目錄與真實指令後，只為當前宿主合併兩層護欄並跑通紅藍演練。
 2. **既有專案架構或梳理**：
    - **嚴禁在詢問前自動跑 `zal-hygiene`、執行 `git init` 或寫入任何 Hook 檔**。
-   - 若 `hooks` 為空，或當前為 Antigravity 且 `antigravity_hook != "ready"`，用互動選項卡片詢問是否補齊當前宿主護欄（第一項為推薦）。跳過即結束；確認後才讀 `references/hooks-init.md`（僅在使用者點名 `/zal-hygiene` 時才另外執行 `zal-hygiene`）。
+   - 若 `hooks` 為空，或當前宿主（Antigravity 的 `antigravity_hook`／Codex 的 `codex_hook`）狀態非 `ready`，用互動選項卡片詢問是否補齊當前宿主護欄（第一項為推薦）。跳過即結束；確認後才讀 `references/hooks-init.md`（僅在使用者點名 `/zal-hygiene` 時才另外執行 `zal-hygiene`）。
 
 ## 完成檢核
 

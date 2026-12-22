@@ -120,6 +120,7 @@ class TestCheckComments(unittest.TestCase):
 
     def test_skips_skills_and_hooks_directories(self) -> None:
         self.assertTrue(check_comments.skipped_path(".agents/skills/zal/scripts/discover.py"))
+        self.assertTrue(check_comments.skipped_path(".codex/skills/zal/scripts/discover.py"))
         self.assertTrue(check_comments.skipped_path(".agents/hooks/stop.py"))
         self.assertTrue(check_comments.skipped_path("zack-ai-lab-skills/skills/zal/scripts/discover.py"))
         self.assertFalse(check_comments.skipped_path("src/service.py"))

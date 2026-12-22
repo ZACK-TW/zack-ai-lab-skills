@@ -20,7 +20,7 @@
 | **現成可複用 Hooks** | 每次設定 Hooks 都要由 AI 臨場手寫腳本 | 內建通過測試的 `hook_post_edit.py`（外觀／地基分流快檢）與 `hook_stop_gate.py`（完工防作弊＋熔斷），附標準 JSON 範本 |
 | **規則檔安全瘦身** | 架構步直接刪減既有 `AGENTS.md` / `CLAUDE.md` / `.cursorrules` | 改為**先列預計刪除與保留清單、取得確認後再瘦身** |
 | **通用黑箱驗收** | 綁定特定第三方雲端工具 | 泛化為通用黑箱沙盒驗收提示詞（`qa-prompt.md`），適用於任何瀏覽器子代理、獨立測試 Agent 或真人 QA |
-| **跨宿主與 Windows** | 多處寫死 `.cursor/skills/` 與 Unix 指令 | 統一自動偵測宿主（Antigravity `.agents/`、Cursor `.cursor/`、Claude Code `.claude/`），全腳本 UTF-8 原生支援 Windows / macOS / Linux |
+| **跨宿主與 Windows** | 多處寫死 `.cursor/skills/` 與 Unix 指令 | 統一自動偵測宿主（Antigravity `.agents/`、Codex `.codex/`、Cursor `.cursor/`、Claude Code `.claude/`），全腳本 UTF-8 原生支援 Windows / macOS / Linux |
 
 ---
 
@@ -72,7 +72,7 @@ zack-ai-lab-skills/
 ├── skills/
 │   ├── zal/
 │   │   ├── SKILL.md
-│   │   ├── references/          # 11 份按需載入細則 + 2 份 Hooks/Guardrails JSON 範本
+│   │   ├── references/          # 11 份按需載入細則 + 3 份 Hooks/Guardrails JSON 範本（含 Antigravity & Codex）
 │   │   └── scripts/             # discover.py, hook_post_edit.py, hook_stop_gate.py
 │   ├── zal-hygiene/
 │   │   ├── SKILL.md
@@ -107,6 +107,8 @@ python -m unittest discover -s zack-ai-lab-skills/tests -p "test_*.py" -v
 
 - **Antigravity（專案級）**：複製到 `<目標專案>/.agents/skills/zal*/`
 - **Antigravity（全域）**：複製到 `~/.gemini/config/skills/zal*/`
+- **OpenAI Codex（專案級）**：複製到 `<目標專案>/.codex/skills/zal*/` 或 `<目標專案>/.agents/skills/zal*/`（在 Codex CLI 中可用 `$zal` 或 `/skills` 呼叫；專案 Hooks 寫入 `.codex/hooks.json` 後須先透過 `/hooks` 信任）
+- **OpenAI Codex（全域）**：複製到 `~/.codex/skills/zal*/` 或 `~/.agents/skills/zal*/`
 - **Cursor（專案級）**：複製到 `<目標專案>/.cursor/skills/zal*/`
 - **Claude Code（專案級）**：複製到 `<目標專案>/.claude/skills/zal*/`
 

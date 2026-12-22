@@ -57,6 +57,29 @@ class TestGuardCheck(unittest.TestCase):
             after_level, _ = guard_check.inspect_edit_path(str(other_dir / "login.py"), root)
             self.assertEqual(after_level, "allow")
 
+    def test_codex_apply_patch_multifile_freeze_and_decision_format(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "billing").mkdir(parents=True)
+            (root / "src" / "auth").mkdir(parents=True)
+            guard_check.set_freeze(root, "src/billing")
+
+            escape_patch = (
+                "*** Begin Patch\n"
+                "*** Update File: src/billing/tax.py\n@@\n+a = 1\n"
+                "*** Update File: src/auth/token.py\n@@\n+b = 2\n"
+                "*** End Patch\n"
+            )
+            paths = guard_check.extract_edit_paths({"tool_input": {"patch": escape_patch}})
+            self.assertEqual(paths, ["src/billing/tax.py", "src/auth/token.py"])
+            level, msg = guard_check.inspect_edit_paths(paths, root)
+            self.assertEqual(level, "deny")
+            self.assertIn("ZAL Guard Freeze", msg)
+
+            decision = guard_check.format_hook_decision("codex", level, msg)
+            self.assertEqual(decision["decision"], "block")
+            self.assertEqual(decision["hookSpecificOutput"]["permissionDecision"], "deny")
+
 
 if __name__ == "__main__":
     unittest.main()

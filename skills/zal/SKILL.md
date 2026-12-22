@@ -1,12 +1,12 @@
 ---
 name: zal
-description: Zack AI Lab 總入口，僅在使用者輸入 /zal 時執行。微小改動（改文案、調樣式、小修缺陷、改名）直接修改不追問；Plan 模式或功能/重構規劃只讀 plan.md，取得確認前不改檔；既有專案需求核對只執行 spec-audit.md；設定或升級 Hooks 護欄只執行 hooks-init.md；補生黑箱驗收提示詞只執行 qa-prompt.md。其餘情境先執行專案健檢，提出短清單獲確認後才按步漸進載入細則。
+description: Zack AI Lab 總入口，僅在使用者輸入 /zal（或 Codex 的 $zal）時執行。微小改動（改文案、調樣式、小修缺陷、改名）直接修改不追問；Plan 模式或功能/重構規劃只讀 plan.md，取得確認前不改檔；既有專案需求核對只執行 spec-audit.md；設定或升級 Hooks 護欄只執行 hooks-init.md；補生黑箱驗收提示詞只執行 qa-prompt.md。其餘情境先執行專案健檢，提出短清單獲確認後才按步漸進載入細則。
 disable-model-invocation: true
 ---
 
 # /zal — Zack AI Lab 總入口
 
-僅在使用者明確輸入 `/zal` 時執行；平時不主動出現。
+僅在使用者明確輸入 `/zal`（或在 OpenAI Codex CLI 以 `$zal` 呼叫）時執行；平時不主動出現。
 
 核心原則：**對 AI 友善優先於教條式優雅**（強型別、編譯器錯誤訊息明確、主流訓練語料、無隱式魔法），搭配**漸進式揭露**（細則保留在 `references/`，執行到哪一步才打開哪一份）。
 
@@ -40,7 +40,7 @@ python "<本技能目錄>/scripts/discover.py"
 - `project`：`empty`（空專案）或 `existing`（既有專案）。
 - `modules`：六項模組狀態為 `已有`、`已有（待核對）`、`缺失`。「安全設定」與「測試/驗證」標示為 `已有（待核對）` 時不可跳過，必須核對底線。
 - `ai_rules`：專案內既有 AI 規則檔清單，架構步中會列出瘦身建議（須先經確認才刪除段落）。
-- `hooks`、`antigravity_hook` 與 `guard_hook`：檢查既有宿主 Hook；在 Antigravity 下僅 `antigravity_hook == "ready"` 算設定妥當，`guard_hook` 標示高風險攔截是否已掛載。
+- `hooks`、`antigravity_hook`、`codex_hook` 與 `guard_hook`：檢查既有宿主 Hook；在 Antigravity 下僅 `antigravity_hook == "ready"` 算設定妥當，在 Codex 下僅 `codex_hook == "ready"` 算設定妥當，`guard_hook` 標示高風險攔截是否已掛載。
 - `skills`：列出本套件與宿主目錄中可用的 `zal-*` 延伸技能路徑（`zal-clarify`、`zal-architect`、`zal-deepen`、`zal-hygiene`、`zal-guard`、`zal-tdd`、`zal-redteam`、`zal-verify-init`、`zal-verify-sync`、`zal-craft`）。
 - `is_web_frontend`：判斷是否為 Web 前端專案（原生 App、純後端、CLI 皆不載入 `ui-ux.md`）。
 
@@ -73,7 +73,7 @@ python "<本技能目錄>/scripts/discover.py"
 2. **架構**：讀 `references/architecture.md`。
    - 既有 AI 規則檔：先列出擬刪除的冗餘段落與保留的隱性約束，獲確認後瘦身。
    - 空專案定型後：銜接同套件 `../zal-hygiene/SKILL.md` 與 `references/hooks-init.md`。
-   - 既有專案架構／梳理：嚴禁未詢問就跑 `zal-hygiene`、`git init` 或寫入 Hook；缺護欄或 `antigravity_hook != "ready"` 時，先以互動卡片詢問是否補齊，確認後再執行。
+   - 既有專案架構／梳理：嚴禁未詢問就跑 `zal-hygiene`、`git init` 或寫入 Hook；缺護欄，或當前宿主（Antigravity 的 `antigravity_hook` / Codex 的 `codex_hook`）狀態非 `ready` 時，先以互動卡片詢問是否補齊，確認後再執行。
 3. **安全**：讀 `references/security.md`；若使用者要開啟高風險指令攔截＋目錄冷凍邊界，銜接同套件 `../zal-guard/SKILL.md`。
 4. **測試**：讀 `references/testing.md`。預設不自動啟動多代理對抗審查；僅在使用者明確要求壓力審查時銜接 `../zal-redteam/SKILL.md`，單次超時或受阻立刻收尾，不阻塞流程。需要補齊實機驅動腳本時可銜接 `../zal-verify-init/SKILL.md`。
 5. **維運**：讀 `references/ops.md`。

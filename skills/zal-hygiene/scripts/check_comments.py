@@ -36,6 +36,7 @@ SOURCE_EXT = HASH_EXT | SLASH_EXT
 SKIP_PARTS = {"node_modules", "__pycache__", "dist", "build", "vendor", ".git"}
 SKIP_PREFIXES = (
     ".agents/skills/",
+    ".codex/skills/",
     ".cursor/skills/",
     ".claude/skills/",
     ".agents/hooks/",

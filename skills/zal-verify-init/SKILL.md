@@ -1,12 +1,12 @@
 ---
 name: zal-verify-init
-description: 為目標專案生成專屬的實機端對端驗證技能（verify-<app>）與 Feature Map，讓後續任何 Agent 都能像真實使用者一樣啟動、驅動並留存證據。跨宿主支援 Antigravity / Cursor / Claude Code。
+description: 為目標專案生成專屬的實機端對端驗證技能（verify-<app>）與 Feature Map，讓後續任何 Agent 都能像真實使用者一樣啟動、驅動並留存證據。跨宿主支援 Antigravity / Codex / Cursor / Claude Code。
 disable-model-invocation: true
 ---
 
 # /zal-verify-init — 專案實機驗證技能生成器
 
-自動對應當前宿主技能目錄（Antigravity → `.agents/skills/verify-<app>/`、Cursor → `.cursor/skills/verify-<app>/`、Claude Code → `.claude/skills/verify-<app>/`），產出一份**給「從未看過此專案的下一個 Agent」冷啟動閱讀的實機驗證技能**，確保專案擁有一套可重複執行的端對端驗證腳本與功能地圖。
+自動對應當前宿主技能目錄（Antigravity → `.agents/skills/verify-<app>/`、Codex → `.codex/skills/verify-<app>/` 或 `.agents/skills/verify-<app>/`、Cursor → `.cursor/skills/verify-<app>/`、Claude Code → `.claude/skills/verify-<app>/`），產出一份**給「從未看過此專案的下一個 Agent」冷啟動閱讀的實機驗證技能**，確保專案擁有一套可重複執行的端對端驗證腳本與功能地圖。
 
 ---
 

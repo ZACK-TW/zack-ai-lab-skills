@@ -1,6 +1,6 @@
 ---
 name: zal-guard
-description: 完整安全模式：同時啟用高風險指令攔截（Bash + Windows PowerShell）與目錄範圍編輯冷凍邊界（freeze/unfreeze）。原生跨平台 Python 實作，支援 Windows / macOS / Linux 與 Antigravity / Cursor / Claude Code。
+description: 完整安全模式：同時啟用高風險指令攔截（Bash + Windows PowerShell）與目錄範圍編輯冷凍邊界（freeze/unfreeze）。原生跨平台 Python 實作，支援 Windows / macOS / Linux 與 Antigravity / Codex / Cursor / Claude Code。
 disable-model-invocation: true
 ---
 
@@ -23,8 +23,9 @@ python "<本技能目錄>/scripts/guard_check.py" freeze "<使用者指定的目
 
 若設定腳本回傳非零退出碼，**絕不宣稱保護已啟動**，直接回報錯誤原因。
 
-3. 若尚未在當前宿主的 Hook 設定檔中掛載 `PreToolUse`，依宿主格式合併追加（不覆蓋既有 Hook；Antigravity 完整範本見 `../zal/references/hooks.antigravity.example.json`）：
+3. 若尚未在當前宿主的 Hook 設定檔中掛載 `PreToolUse`，依宿主格式合併追加（不覆蓋既有 Hook；完整範本見 `../zal/references/hooks.antigravity.example.json` 與 `../zal/references/hooks.codex.example.json`）：
    - **Antigravity（`.agents/hooks.json`）**：在 `PreToolUse` 下針對 `run_command` 掛 `--mode command --hook antigravity`，針對 `write_file|edit_file` 掛 `--mode edit --hook antigravity`。
+   - **OpenAI Codex（`.codex/hooks.json`）**：在頂層 `hooks.PreToolUse` 下針對 `Bash|shell` 掛 `--mode command --hook codex`，針對 `apply_patch|write_file|edit_file` 掛 `--mode edit --hook codex`（會逐檔驗證 `apply_patch` 內的所有異動路徑；設定後提醒使用者於 Codex `/hooks` 信任）。
    - **Claude Code（`.claude/settings.json`）**：在 `PreToolUse` 下對 `Bash|PowerShell` 掛 `--mode command --hook claude`，對 `Edit|Write|NotebookEdit` 掛 `--mode edit --hook claude`。
    - **Cursor（`.cursor/hooks.json`）**：比照同樣指令旗標掛載。
 

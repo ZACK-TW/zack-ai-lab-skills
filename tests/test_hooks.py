@@ -101,6 +101,31 @@ class TestGuardrailHooks(unittest.TestCase):
                 {},
             )
 
+    def test_post_edit_codex_apply_patch_multifile(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = {
+                "cosmetic_paths": ["docs/*", "*.md"],
+                "foundation_paths": ["src/core/*"],
+                "fast_check_command": [sys.executable, "-c", "import sys; print('codex lint fail'); sys.exit(1)"],
+                "timeout_seconds": 10,
+            }
+            cosmetic_patch = "*** Begin Patch\n*** Update File: docs/notes.md\n@@\n+hello\n*** End Patch\n"
+            self.assertEqual(
+                hook_post_edit.evaluate_post_edit({"tool_input": {"patch": cosmetic_patch}}, "codex", root, config),
+                {},
+            )
+
+            mixed_patch = (
+                "*** Begin Patch\n"
+                "*** Update File: docs/notes.md\n@@\n+hello\n"
+                "*** Update File: src/core/engine.py\n@@\n+x = 1\n"
+                "*** End Patch\n"
+            )
+            res = hook_post_edit.evaluate_post_edit({"tool_input": {"input": mixed_patch}}, "codex", root, config)
+            self.assertEqual(res["decision"], "block")
+            self.assertIn("codex lint fail", res["reason"])
+
     def test_stop_gate_scans_new_untracked_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -35,6 +35,7 @@ SKIP_REL_DIR_PREFIXES = (
     ".agents/skills",
     ".cursor/skills",
     ".claude/skills",
+    ".codex/skills",
     "zack-ai-lab-skills",
 )
 
@@ -158,6 +159,7 @@ AI_RULE_EXACT = {
 AI_RULE_PREFIXES = (
     ".cursor/rules/",
     ".claude/rules/",
+    ".codex/rules/",
     ".windsurf/rules/",
     ".github/instructions/",
     ".agent/rules/",
@@ -271,8 +273,31 @@ def antigravity_hook_status(root: Path) -> str:
     return "missing"
 
 
+def codex_hook_status(root: Path) -> str:
+    path = root / ".codex" / "hooks.json"
+    if not path.is_file():
+        return "missing"
+    data = load_json(path)
+    if not isinstance(data, dict):
+        return "stale"
+    hooks_obj = data.get("hooks")
+    if not isinstance(hooks_obj, dict):
+        return "stale"
+    stop_text = command_text(hooks_obj.get("Stop"))
+    post_text = command_text(hooks_obj.get("PostToolUse"))
+    if "--hook cursor" in stop_text or "--hook antigravity" in stop_text:
+        return "stale"
+    has_codex_stop = ("check_comments.py" in stop_text or "hook_stop_gate.py" in stop_text) and "--hook codex" in stop_text
+    has_post_edit = "hook_post_edit.py" in post_text or bool(post_text.strip())
+    if has_codex_stop and has_post_edit:
+        return "ready"
+    if stop_text.strip() or post_text.strip():
+        return "partial"
+    return "missing"
+
+
 def guard_hook_status(root: Path) -> str:
-    for rel in (".agents/hooks.json", ".cursor/hooks.json", ".claude/settings.json"):
+    for rel in (".agents/hooks.json", ".codex/hooks.json", ".cursor/hooks.json", ".claude/settings.json"):
         path = root / rel
         if not path.is_file():
             continue
@@ -331,14 +356,21 @@ def discover_skills(root: Path, home: Path | None = None, env: dict[str, str] | 
         if env_map.get("CLAUDE_CONFIG_DIR", "").strip()
         else home_dir / ".claude"
     )
+    codex_base = (
+        Path(env_map["CODEX_HOME"].strip())
+        if env_map.get("CODEX_HOME", "").strip()
+        else home_dir / ".codex"
+    )
     suite_root = Path(__file__).resolve().parents[2]
     search_dirs = [
         suite_root,
         root / ".agents" / "skills",
+        root / ".codex" / "skills",
         root / ".cursor" / "skills",
         root / ".claude" / "skills",
         home_dir / ".gemini" / "config" / "skills",
         home_dir / ".agents" / "skills",
+        codex_base / "skills",
         home_dir / ".cursor" / "skills",
         claude_base / "skills",
     ]
@@ -534,6 +566,7 @@ def scan(root: Path, home: Path | None = None, env: dict[str, str] | None = None
         "ai_rules": sorted(set(ai_rules)),
         "hooks": detect_hooks(root),
         "antigravity_hook": antigravity_hook_status(root),
+        "codex_hook": codex_hook_status(root),
         "guard_hook": guard_hook_status(root),
         "skills": discover_skills(root, home=home, env=env),
     }

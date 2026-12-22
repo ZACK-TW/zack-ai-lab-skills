@@ -57,7 +57,7 @@ disable-model-invocation: true
 
 ## 跨宿主 Hook 設定（`scripts/check_comments.py`）
 
-只為當前實際使用的宿主掛載，**不為未使用的工具建檔**。腳本自動排除 `.gitignore` 檔案、技能目錄（`.agents/skills/`、`.cursor/skills/`、`.claude/skills/`）與 hooks 目錄，且透過 `.git/zal-hygiene-comments-state.json` 記錄 Session 基線，只追問**本輪新增**的違規，同一條不反覆打擾。
+只為當前實際使用的宿主掛載，**不為未使用的工具建檔**。腳本自動排除 `.gitignore` 檔案、技能目錄（`.agents/skills/`、`.codex/skills/`、`.cursor/skills/`、`.claude/skills/`）與 hooks 目錄，且透過 `.git/zal-hygiene-comments-state.json` 記錄 Session 基線，只追問**本輪新增**的違規，同一條不反覆打擾。
 
 - **Antigravity（`.agents/hooks.json`）**：
   - `SessionStart`、`PreInvocation`、`Stop` 皆為扁平陣列（不額外套 `hooks`）。
@@ -65,7 +65,8 @@ disable-model-invocation: true
   - `Stop` 追問回傳退出碼 `0` + `{"decision":"continue","reason":"..."}`；遇 `continuationActive`、`executionNum > 0`、`terminationReason` 為 `USER_CANCELED`/`ERROR` 時回 `{}` 放行。
 - **Cursor（`.cursor/hooks.json`）**：掛 `sessionStart`、`beforeSubmitPrompt`、`stop`、`subagentStop`；追問回 `{"followup_message":"..."}`。
 - **Claude Code（`.claude/settings.json`）**：掛 `SessionStart`、`UserPromptSubmit`、`Stop`、`SubagentStop`；追問回 `{"decision":"block","reason":"..."}`（禁用 `continue: false`）。
-- **Codex（`.codex/hooks.json`） / Copilot（`.github/hooks/zal-hygiene-comments.json`）**：追問回 `{"decision":"block","reason":"..."}`。
+- **OpenAI Codex（`.codex/hooks.json`）**：置於頂層 `hooks.Stop` 與 `hooks.SubagentStop`（`--hook codex`）；追問回 `{"decision":"block","reason":"..."}`（遇 `stop_hook_active: true` 放行，首次無基線僅記錄不追問）；設定後須由使用者於 `/hooks` 信任才會執行。
+- **Copilot（`.github/hooks/zal-hygiene-comments.json`）**：追問回 `{"decision":"block","reason":"..."}`。
 - **Gemini CLI（`.gemini/settings.json` `AfterAgent`）**：追問回 `{"decision":"deny","reason":"..."}`。
 - **Windsurf（`.windsurf/hooks.json` `pre_write_code`）**：違規時退出碼 `2` 並寫入 stderr。
 - **Git `pre-commit`**（若使用者確認要掛）：於既有 pre-commit 追加 `python "<check_comments.py>" --pre-commit --mode <mode>`，僅掃描 `git diff --cached` 新增行，不攔截未追蹤草稿。

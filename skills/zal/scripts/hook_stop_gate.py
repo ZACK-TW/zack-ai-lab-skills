@@ -17,6 +17,7 @@ SKIP_PREFIXES = (
     ".github/hooks/",
     ".windsurf/hooks/",
     ".agents/skills/",
+    ".codex/skills/",
     ".cursor/skills/",
     ".claude/skills/",
     "zack-ai-lab-skills/",
@@ -191,6 +192,7 @@ def load_config(config_path: Path | None, root: Path) -> dict[str, object]:
         [
             Path(__file__).resolve().parent / "guardrails.json",
             root / ".agents" / "hooks" / "guardrails.json",
+            root / ".codex" / "hooks" / "guardrails.json",
             root / ".cursor" / "hooks" / "guardrails.json",
             root / ".claude" / "hooks" / "guardrails.json",
         ]

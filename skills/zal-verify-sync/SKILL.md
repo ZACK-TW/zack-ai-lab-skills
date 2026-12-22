@@ -22,7 +22,7 @@ disable-model-invocation: true
 
 ## 巡檢 6 步驟
 
-0. **定位目標**：在 `.agents/skills/verify-*/`、`.cursor/skills/verify-*/`、`.claude/skills/verify-*/` 中尋找具 Launch/Drive 與 `features/` 的專案驗證技能。多個候選就問使用者選哪個；找不到就停下並建議先跑 `/zal-verify-init`。
+0. **定位目標**：在 `.agents/skills/verify-*/`、`.codex/skills/verify-*/`、`.cursor/skills/verify-*/`、`.claude/skills/verify-*/` 中尋找具 Launch/Drive 與 `features/` 的專案驗證技能。多個候選就問使用者選哪個；找不到就停下並建議先跑 `/zal-verify-init`。
 1. **索引健檢**：比對 `features/README.md` 與目錄實際檔案，清查漏列、多餘、重複或失效連結。
 2. **原始碼平行掃描（Source Wave）**：每個功能檔派一位唯讀子代理平行核對原始碼（或於小專案依序唯讀掃描），回報四件事：`真實功能運作方式 / 原始碼入口路徑 / 疑似漂移點（附引用）或無 / 一條精簡實機驗證腳本`。子代理不驅動 App、不改檔。
 3. **彙整與補漏（Reconcile）**：整合重疊的實機狀態以減少重啟次數；掃描近期 Git 異動，找出已新增但漏寫進 Feature Map 的使用者功能（必須附具體原始碼路徑）。

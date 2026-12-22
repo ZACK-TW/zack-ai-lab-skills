@@ -22,6 +22,7 @@ class TestDiscover(unittest.TestCase):
             self.assertEqual(result["project"], "empty")
             self.assertFalse(result["is_web_frontend"])
             self.assertEqual(result["antigravity_hook"], "missing")
+            self.assertEqual(result["codex_hook"], "missing")
             self.assertEqual(result["guard_hook"], "missing")
             self.assertEqual(result["modules"]["需求文件"], "缺失")
             self.assertIn("zal", result["skills"])
@@ -33,6 +34,8 @@ class TestDiscover(unittest.TestCase):
             root = Path(tmp)
             (root / ".agents" / "skills" / "demo").mkdir(parents=True)
             (root / ".agents" / "skills" / "demo" / "helper.py").write_text("x = 1\n", encoding="utf-8")
+            (root / ".codex" / "skills" / "demo").mkdir(parents=True)
+            (root / ".codex" / "skills" / "demo" / "helper.py").write_text("y = 2\n", encoding="utf-8")
             (root / "tests").mkdir()
             (root / "tests" / "README.md").write_text("# notes\n", encoding="utf-8")
             result = discover.scan(root, home=root)
@@ -100,6 +103,24 @@ class TestDiscover(unittest.TestCase):
             )
             self.assertEqual(discover.antigravity_hook_status(root), "stale")
 
+    def test_codex_hook_status_ready_and_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(discover.codex_hook_status(root), "missing")
+            (root / ".codex").mkdir()
+            codex_example = (
+                SUITE_ROOT / "skills" / "zal" / "references" / "hooks.codex.example.json"
+            ).read_text(encoding="utf-8")
+            (root / ".codex" / "hooks.json").write_text(codex_example, encoding="utf-8")
+            self.assertEqual(discover.codex_hook_status(root), "ready")
+            self.assertEqual(discover.guard_hook_status(root), "active")
+
+            (root / ".codex" / "hooks.json").write_text(
+                json.dumps({"Stop": [{"command": "python check_comments.py --hook cursor"}]}),
+                encoding="utf-8",
+            )
+            self.assertEqual(discover.codex_hook_status(root), "stale")
+
     def test_json_example_templates_are_valid(self) -> None:
         refs = SUITE_ROOT / "skills" / "zal" / "references"
         guardrails = json.loads((refs / "guardrails.example.json").read_text(encoding="utf-8"))
@@ -114,6 +135,13 @@ class TestDiscover(unittest.TestCase):
         self.assertTrue(discover.flat_event(ag_hooks["Stop"]))
         self.assertIn("PreToolUse", ag_hooks)
         self.assertIn("PostToolUse", ag_hooks)
+
+        codex_hooks = json.loads((refs / "hooks.codex.example.json").read_text(encoding="utf-8"))
+        self.assertIn("hooks", codex_hooks)
+        for ev in ("PreToolUse", "PostToolUse", "Stop", "SubagentStop"):
+            self.assertIn(ev, codex_hooks["hooks"])
+        for script_ref in re.findall(r"skills/[a-z0-9-]+/scripts/[a-z0-9_]+\.py", json.dumps(codex_hooks)):
+            self.assertTrue((SUITE_ROOT / script_ref).is_file(), f"Missing Codex template script: {script_ref}")
 
     def test_all_suite_skills_branding_frontmatter_and_internal_links(self) -> None:
         skills_dir = SUITE_ROOT / "skills"
