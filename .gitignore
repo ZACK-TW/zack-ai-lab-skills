@@ -1,0 +1,38 @@
+# Environment variables & secrets
+.env
+.env.*
+*.env
+!.env.example
+!.env.sample
+!.env.template
+
+# Keys, certificates & credentials
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+credentials.json
+client_secret*.json
+service-account*.json
+serviceAccount*.json
+
+# Python caches & runtime state
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+.zal-guard-freeze.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+.idea/

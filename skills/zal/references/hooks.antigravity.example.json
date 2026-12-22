@@ -1,0 +1,51 @@
+{
+  "SessionStart": [
+    {
+      "command": "python \"<專案或全域路徑>/skills/zal-hygiene/scripts/check_comments.py\" --hook antigravity --mode pragmatic"
+    }
+  ],
+  "PreInvocation": [
+    {
+      "command": "python \"<專案或全域路徑>/skills/zal-hygiene/scripts/check_comments.py\" --hook antigravity --mode pragmatic"
+    }
+  ],
+  "PreToolUse": [
+    {
+      "matcher": "run_command",
+      "hooks": [
+        {
+          "command": "python \"<專案或全域路徑>/skills/zal-guard/scripts/guard_check.py\" check --mode command --hook antigravity",
+          "timeout": 10
+        }
+      ]
+    },
+    {
+      "matcher": "write_file|edit_file",
+      "hooks": [
+        {
+          "command": "python \"<專案或全域路徑>/skills/zal-guard/scripts/guard_check.py\" check --mode edit --hook antigravity",
+          "timeout": 10
+        }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "write_file|edit_file",
+      "hooks": [
+        {
+          "command": "python \"<專案或全域路徑>/skills/zal/scripts/hook_post_edit.py\" --hook antigravity",
+          "timeout": 15
+        }
+      ]
+    }
+  ],
+  "Stop": [
+    {
+      "command": "python \"<專案或全域路徑>/skills/zal-hygiene/scripts/check_comments.py\" --hook antigravity --mode pragmatic"
+    },
+    {
+      "command": "python \"<專案或全域路徑>/skills/zal/scripts/hook_stop_gate.py\" --hook antigravity"
+    }
+  ]
+}
